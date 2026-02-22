@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katakit: Recipe to Rebuild</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ====== DESIGN TOKENS ====== */
+    /* Brand colors extracted from Katakit logo:
+       PANTONE 2627 C (Purple) — CMYK 77/100/0/31
+       PANTONE 143 C  (Gold)   — CMYK 0/35/85/0  */
+    :root {
+      --color-purple-deep: #2D0A5E;
+      --color-purple-brand: #3B1178;
+      --color-purple-medium: #5C2D91;
+      --color-purple-light: #7B52AB;
+      --color-purple-faded: #EDE5F5;
+      --color-purple-tint: #F6F2FA;
+      --color-gold-brand: #F5A623;
+      --color-gold-light: #FBC96B;
+      --color-gold-tint: #FFF4DE;
+      --color-white: #FEFCF9;
+      --color-text-dark: #1A0A33;
+      --color-text-body: #3D2C54;
+
+      --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      --fs-hero: clamp(2.5rem, 6vw, 4.5rem);
+      --fs-h2: clamp(1.8rem, 4vw, 3rem);
+      --fs-h3: clamp(1.3rem, 3vw, 1.8rem);
+      --fs-body: clamp(1rem, 1.5vw, 1.125rem);
+      --fs-small: 0.875rem;
+
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 32px;
+
+      --shadow-soft: 0 4px 20px rgba(45, 10, 94, 0.06);
+      --shadow-medium: 0 8px 32px rgba(45, 10, 94, 0.10);
+
+      --transition-fast: 0.2s ease;
+      --transition-medium: 0.4s ease;
+      --transition-slow: 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    /* ====== RESET & BASE ====== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 80px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      line-height: 1.7;
+      color: var(--color-text-body);
+      background-color: var(--color-purple-tint);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-heading);
+      line-height: 1.2;
+      color: var(--color-purple-deep);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 clamp(1.5rem, 5vw, 4rem);
+    }
+
+    /* ====== SCROLL REVEAL ====== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-60px);
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+    }
+    .reveal-left.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .reveal-right {
+      opacity: 0;
+      transform: translateX(60px);
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+    }
+    .reveal-right.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .stagger-children .reveal:nth-child(1) { transition-delay: 0s; }
+    .stagger-children .reveal:nth-child(2) { transition-delay: 0.15s; }
+    .stagger-children .reveal:nth-child(3) { transition-delay: 0.3s; }
+
+    /* ====== WAVE DIVIDERS ====== */
+    .wave-divider {
+      position: relative;
+      margin-top: -1px;
+      line-height: 0;
+    }
+    .wave-divider svg {
+      width: 100%;
+      height: auto;
+      min-height: 80px;
+      display: block;
+    }
+
+    /* ====== BLOB DECORATIONS ====== */
+    .blob {
+      position: absolute;
+      opacity: 0.07;
+      z-index: 0;
+      pointer-events: none;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      33% { transform: translate(15px, -20px) rotate(2deg); }
+      66% { transform: translate(-10px, 10px) rotate(-1deg); }
+    }
+    .blob--animated { animation: float 20s ease-in-out infinite; }
+
+    /* ====== NAVIGATION ====== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color var(--transition-medium), box-shadow var(--transition-medium);
+    }
+    .nav.scrolled {
+      background-color: rgba(246, 242, 250, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-soft);
+    }
+    .nav__logo {
+      font-family: var(--font-heading);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--color-purple-brand);
+      text-decoration: none;
+    }
+    .nav__center {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+    .nav__links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+    .nav__links a {
+      color: var(--color-purple-deep);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      position: relative;
+      transition: color var(--transition-fast);
+    }
+    .nav__links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--color-gold-brand);
+      transition: width var(--transition-fast);
+    }
+    .nav__links a:hover::after { width: 100%; }
+    .nav__links a:hover { color: var(--color-purple-medium); }
+
+    .nav__auth {
+      display: flex;
+      gap: 0.75rem;
+    }
+    .btn-login {
+      background: transparent;
+      border: 2px solid var(--color-purple-brand);
+      color: var(--color-purple-brand);
+      padding: 0.45rem 1.2rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 0.9rem;
+      transition: all var(--transition-fast);
+    }
+    .btn-login:hover {
+      background: var(--color-purple-brand);
+      color: var(--color-white);
+    }
+    .btn-signup {
+      background: var(--color-gold-brand);
+      border: 2px solid var(--color-gold-brand);
+      color: var(--color-white);
+      padding: 0.45rem 1.2rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all var(--transition-fast);
+    }
+    .btn-signup:hover {
+      background: var(--color-gold-light);
+      border-color: var(--color-gold-light);
+      color: var(--color-purple-deep);
+    }
+
+    .nav__hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px;
+    }
+    .nav__hamburger span {
+      display: block;
+      width: 28px;
+      height: 3px;
+      background: var(--color-purple-deep);
+      border-radius: 2px;
+      transition: all var(--transition-fast);
+    }
+    .nav.open .nav__hamburger span:nth-child(1) {
+      transform: rotate(45deg) translate(5px, 6px);
+    }
+    .nav.open .nav__hamburger span:nth-child(2) { opacity: 0; }
+    .nav.open .nav__hamburger span:nth-child(3) {
+      transform: rotate(-45deg) translate(5px, -6px);
+    }
+
+    .nav__mobile-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: rgba(246, 242, 250, 0.98);
+      backdrop-filter: blur(10px);
+      padding: 1.5rem 2rem;
+      box-shadow: var(--shadow-medium);
+    }
+    .nav.open .nav__mobile-menu { display: block; }
+    .nav__mobile-menu ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .nav__mobile-menu a {
+      color: var(--color-purple-deep);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 1.1rem;
+    }
+    .nav__mobile-menu .nav__auth {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(45,10,94,0.1);
+    }
+
+    @media (max-width: 768px) {
+      .nav__hamburger { display: flex; }
+      .nav__center, .nav > .nav__auth { display: none; }
+    }
+
+    /* ====== HERO ====== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(135deg, var(--color-purple-deep) 0%, var(--color-purple-brand) 50%, var(--color-purple-medium) 100%);
+      color: var(--color-purple-faded);
+      position: relative;
+      overflow: hidden;
+      padding: clamp(6rem, 10vw, 10rem) clamp(1.5rem, 5vw, 4rem);
+    }
+    .hero__eyebrow {
+      font-family: var(--font-body);
+      font-size: var(--fs-small);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--color-gold-brand);
+      margin-bottom: 1.5rem;
+    }
+    .hero__title {
+      font-size: var(--fs-hero);
+      color: var(--color-white);
+      margin-bottom: 1.5rem;
+    }
+    .hero__subtitle {
+      max-width: 680px;
+      margin: 0 auto 3rem;
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      opacity: 0.9;
+      line-height: 1.8;
+    }
+    .btn-primary {
+      display: inline-block;
+      background: var(--color-gold-brand);
+      color: var(--color-purple-deep);
+      padding: 1rem 2.5rem;
+      border-radius: var(--radius-lg);
+      text-decoration: none;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 1.05rem;
+      border: none;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      box-shadow: 0 4px 16px rgba(245, 166, 35, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(245, 166, 35, 0.4);
+      background: var(--color-gold-light);
+    }
+
+    /* Hero decorative elements */
+    .hero__blob-1 {
+      width: 500px; height: 500px;
+      background: var(--color-gold-brand);
+      border-radius: 60% 40% 50% 50% / 50% 60% 40% 50%;
+      top: -15%; right: -10%;
+    }
+    .hero__blob-2 {
+      width: 400px; height: 450px;
+      background: var(--color-purple-light);
+      border-radius: 40% 60% 55% 45% / 55% 40% 60% 45%;
+      bottom: -10%; left: -10%;
+    }
+    .hero__blob-3 {
+      width: 200px; height: 200px;
+      background: var(--color-gold-light);
+      border-radius: 50% 50% 40% 60% / 60% 45% 55% 40%;
+      top: 30%; left: 5%;
+    }
+
+    /* Decorative chocolate SVG */
+    .hero__choco-decor {
+      position: absolute;
+      bottom: 12%;
+      right: 8%;
+      opacity: 0.12;
+      width: 120px;
+      height: 120px;
+    }
+    @media (max-width: 768px) {
+      .hero__choco-decor { display: none; }
+    }
+
+    /* ====== ABOUT ====== */
+    .about {
+      background: var(--color-purple-tint);
+      padding: clamp(4rem, 8vw, 8rem) clamp(1.5rem, 5vw, 4rem);
+      position: relative;
+      overflow: hidden;
+    }
+    .about__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+    }
+    .about__text h2 {
+      font-size: var(--fs-h2);
+      margin-bottom: 1.5rem;
+    }
+    .about__text p {
+      margin-bottom: 1.25rem;
+      font-size: var(--fs-body);
+    }
+    .about__text strong { color: var(--color-purple-medium); }
+
+    .about__image-frame {
+      background: linear-gradient(135deg, var(--color-purple-faded) 0%, var(--color-gold-tint) 100%);
+      border-radius: 60% 40% 50% 50% / 50% 60% 40% 50%;
+      padding: 2.5rem;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .about__art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 768px) {
+      .about__grid {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+      }
+      .about__image-frame {
+        max-width: 300px;
+        margin: 0 auto;
+      }
+    }
+
+    /* ====== QUIZ SECTION ====== */
+    .quiz-section {
+      background: var(--color-purple-faded);
+      padding: clamp(4rem, 8vw, 8rem) clamp(1.5rem, 5vw, 4rem);
+      position: relative;
+    }
+    .quiz__card {
+      max-width: 700px;
+      margin: 0 auto;
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: clamp(2rem, 4vw, 3.5rem);
+      box-shadow: var(--shadow-medium);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Welcome screen */
+    .quiz__welcome { text-align: center; display: none; }
+    .quiz__welcome.active { display: block; animation: fadeSlideIn 0.5s ease forwards; }
+    .quiz__welcome h2 {
+      font-size: var(--fs-h2);
+      margin-bottom: 0.5rem;
+    }
+    .quiz__welcome .quiz__ar {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 600;
+      color: var(--color-gold-brand);
+      margin-bottom: 1.5rem;
+      direction: rtl;
+    }
+    .quiz__welcome p {
+      margin-bottom: 1rem;
+      font-size: 1.05rem;
+    }
+    .quiz__welcome .quiz__start-btn {
+      margin-top: 1.5rem;
+    }
+
+    /* Question screens */
+    .quiz__screen { display: none; }
+    .quiz__screen.active {
+      display: block;
+      animation: fadeSlideIn 0.5s ease forwards;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .quiz__step {
+      font-family: var(--font-body);
+      font-size: var(--fs-small);
+      color: var(--color-purple-medium);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      display: block;
+      margin-bottom: 0.75rem;
+    }
+    .quiz__question-ar {
+      direction: rtl;
+      text-align: right;
+      font-size: var(--fs-h3);
+      font-family: var(--font-heading);
+      color: var(--color-purple-deep);
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+    }
+    .quiz__question-en {
+      font-size: 1.05rem;
+      color: var(--color-text-body);
+      opacity: 0.8;
+      margin-bottom: 1.5rem;
+    }
+    .quiz__options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .quiz__option {
+      background: var(--color-purple-tint);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      transition: all var(--transition-fast);
+      color: var(--color-text-body);
+    }
+    .quiz__option:hover {
+      border-color: var(--color-purple-light);
+      background: var(--color-purple-faded);
+    }
+    .quiz__option.correct {
+      border-color: #4CAF50;
+      background: #E8F5E9;
+      color: #2E7D32;
+      pointer-events: none;
+    }
+    .quiz__option.incorrect {
+      border-color: #E57373;
+      background: #FFEBEE;
+      color: #C62828;
+      pointer-events: none;
+    }
+    .quiz__option.disabled {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+    .quiz__feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      display: none;
+    }
+    .quiz__feedback.visible {
+      display: block;
+      animation: fadeSlideIn 0.4s ease forwards;
+    }
+    .quiz__feedback.correct {
+      background: #E8F5E9;
+      color: #2E7D32;
+      border-left: 4px solid #4CAF50;
+    }
+    .quiz__feedback.incorrect {
+      background: #FFEBEE;
+      color: #C62828;
+      border-left: 4px solid #E57373;
+    }
+    .quiz__feedback-ar {
+      direction: rtl;
+      text-align: right;
+      margin-bottom: 0.5rem;
+    }
+    .quiz__feedback-en {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+    .quiz__next-btn {
+      display: none;
+      margin-top: 1.25rem;
+      background: var(--color-purple-brand);
+      color: var(--color-white);
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: var(--radius-md);
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+    .quiz__next-btn:hover {
+      background: var(--color-purple-medium);
+    }
+    .quiz__next-btn.visible {
+      display: inline-block;
+    }
+    .quiz__progress {
+      height: 4px;
+      background: var(--color-purple-faded);
+      border-radius: 2px;
+      margin-top: 2rem;
+      overflow: hidden;
+    }
+    .quiz__progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-purple-brand), var(--color-gold-brand));
+      border-radius: 2px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    /* Quiz result screens */
+    .quiz__result { text-align: center; animation: fadeSlideIn 0.5s ease forwards; }
+    .quiz__result-inner {
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: clamp(2rem, 4vw, 3.5rem);
+      box-shadow: var(--shadow-medium);
+    }
+    .quiz__result h2 {
+      font-size: var(--fs-h2);
+      margin-bottom: 0.5rem;
+    }
+    .quiz__result .quiz__ar {
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      font-weight: 600;
+      color: var(--color-gold-brand);
+      direction: rtl;
+      margin-bottom: 1rem;
+    }
+    .quiz__result .quiz__score {
+      font-size: 1.1rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.85;
+    }
+    .quiz__result p {
+      margin-bottom: 1rem;
+      font-size: 1.05rem;
+    }
+    .quiz__result ul {
+      list-style: none;
+      text-align: left;
+      max-width: 400px;
+      margin: 1.5rem auto;
+    }
+    .quiz__result ul li {
+      padding: 0.4rem 0;
+      padding-left: 1.5rem;
+      position: relative;
+    }
+    .quiz__result ul li::before {
+      content: '\2022';
+      color: var(--color-gold-brand);
+      font-size: 1.4rem;
+      position: absolute;
+      left: 0;
+      top: 0.25rem;
+    }
+    .quiz__result .quiz__tagline {
+      margin-top: 1.5rem;
+      font-style: italic;
+      opacity: 0.8;
+    }
+    .quiz__result .quiz__tagline-ar {
+      direction: rtl;
+      color: var(--color-gold-brand);
+      font-weight: 600;
+      font-style: normal;
+    }
+    .checkmark {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 1.5rem;
+    }
+    .checkmark__circle {
+      stroke-dasharray: 226;
+      stroke-dashoffset: 226;
+      animation: drawCircle 0.6s ease forwards;
+    }
+    .checkmark__path {
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: drawCheck 0.4s 0.5s ease forwards;
+    }
+    @keyframes drawCircle {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* ====== DOWNLOADS ====== */
+    .downloads {
+      background: var(--color-purple-deep);
+      color: var(--color-purple-faded);
+      padding: clamp(4rem, 8vw, 8rem) clamp(1.5rem, 5vw, 4rem);
+      position: relative;
+    }
+    .downloads h2 {
+      color: var(--color-white);
+      font-size: var(--fs-h2);
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+    .downloads > .container > p {
+      text-align: center;
+      opacity: 0.85;
+      margin-bottom: 3rem;
+    }
+    .downloads__locked {
+      text-align: center;
+      padding: 3rem 0;
+    }
+    .downloads__locked h2 { margin-bottom: 1rem; }
+    .downloads__locked .lock-icon {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 1.5rem;
+      opacity: 0.6;
+    }
+    .hidden { display: none !important; }
+    .downloads__unlocked.hidden { display: none; }
+    .downloads__unlocked {
+      animation: revealSection 0.8s ease forwards;
+    }
+    @keyframes revealSection {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .downloads__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .download-card {
+      background: rgba(255, 253, 249, 0.07);
+      border: 1px solid rgba(255, 253, 249, 0.12);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.5rem, 3vw, 2.5rem);
+      text-align: center;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .download-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+    }
+    .download-card__icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 1.25rem;
+    }
+    .download-card h3 {
+      color: var(--color-white);
+      font-size: var(--fs-h3);
+      margin-bottom: 0.75rem;
+    }
+    .download-card p {
+      opacity: 0.8;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+    .btn-download {
+      display: inline-block;
+      background: var(--color-gold-brand);
+      color: var(--color-purple-deep);
+      border: none;
+      padding: 0.85rem 2rem;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all var(--transition-fast);
+    }
+    .btn-download:hover {
+      background: var(--color-gold-light);
+      transform: translateY(-2px);
+    }
+
+    /* ====== COMMUNITY ====== */
+    .community {
+      background: var(--color-gold-tint);
+      padding: clamp(4rem, 8vw, 8rem) clamp(1.5rem, 5vw, 4rem);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .community h2 {
+      font-size: var(--fs-h2);
+      margin-bottom: 1rem;
+    }
+    .community > .container > p {
+      max-width: 600px;
+      margin: 0 auto;
+      opacity: 0.85;
+    }
+    .community__features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 2rem;
+      margin-top: 4rem;
+    }
+    .feature-card {
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: clamp(2rem, 4vw, 3rem);
+      box-shadow: var(--shadow-soft);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-medium);
+    }
+    .feature-card__icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 1.25rem;
+    }
+    .feature-card h3 {
+      font-size: var(--fs-h3);
+      margin-bottom: 0.75rem;
+    }
+    .feature-card p {
+      opacity: 0.85;
+    }
+
+    /* ====== ARTISTS BANNER ====== */
+    .artists-banner {
+      background: var(--color-purple-tint);
+      padding: clamp(3rem, 6vw, 5rem) clamp(1.5rem, 5vw, 4rem);
+      text-align: center;
+      position: relative;
+    }
+    .artists-banner h2 {
+      font-size: var(--fs-h2);
+      margin-bottom: 1rem;
+    }
+    .artists-banner p {
+      max-width: 650px;
+      margin: 0 auto;
+      opacity: 0.85;
+      font-size: 1.05rem;
+    }
+
+    /* ====== FOOTER ====== */
+    .footer {
+      background: var(--color-purple-deep);
+      color: var(--color-purple-faded);
+      padding: 5rem 0 1.5rem;
+    }
+    .footer__grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 3rem;
+    }
+    .footer__logo {
+      font-family: var(--font-heading);
+      font-size: 1.5rem;
+      color: var(--color-gold-brand);
+      margin-bottom: 0.75rem;
+    }
+    .footer__brand p {
+      opacity: 0.8;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    .footer__links h4 {
+      color: var(--color-white);
+      font-family: var(--font-body);
+      font-weight: 600;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .footer__links ul { list-style: none; }
+    .footer__links li { margin-bottom: 0.5rem; }
+    .footer__links a {
+      color: var(--color-purple-faded);
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity var(--transition-fast);
+      font-size: 0.95rem;
+    }
+    .footer__links a:hover { opacity: 1; }
+    .footer__bottom {
+      border-top: 1px solid rgba(255, 253, 249, 0.1);
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      text-align: center;
+      font-size: var(--fs-small);
+      opacity: 0.6;
+    }
+
+    @media (max-width: 768px) {
+      .footer__grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+    }
+
+    /* ====== REDUCED MOTION ====== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal, .reveal-left, .reveal-right {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====== NAVIGATION ====== -->
+  <header class="nav" id="nav">
+    <a href="#home" class="nav__logo">Katakit</a>
+    <div class="nav__center">
+      <nav>
+        <ul class="nav__links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#quiz">Recipe</a></li>
+          <li><a href="#community">Community</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="nav__auth">
+      <button class="btn-login">Log in</button>
+      <button class="btn-signup">Sign up</button>
+    </div>
+    <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav__mobile-menu">
+      <ul>
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#quiz">Recipe</a></li>
+        <li><a href="#community">Community</a></li>
+      </ul>
+      <div class="nav__auth">
+        <button class="btn-login">Log in</button>
+        <button class="btn-signup">Sign up</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====== HERO ====== -->
+  <section class="hero" id="home">
+    <div class="blob blob--animated hero__blob-1" aria-hidden="true"></div>
+    <div class="blob blob--animated hero__blob-2" aria-hidden="true"></div>
+    <div class="blob blob--animated hero__blob-3" aria-hidden="true"></div>
+
+    <!-- Decorative chocolate illustration -->
+    <svg class="hero__choco-decor" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <rect x="15" y="30" width="90" height="60" rx="8" fill="#F5A623" opacity="0.6"/>
+      <line x1="45" y1="30" x2="45" y2="90" stroke="#3B1178" stroke-width="1.5" opacity="0.3"/>
+      <line x1="75" y1="30" x2="75" y2="90" stroke="#3B1178" stroke-width="1.5" opacity="0.3"/>
+      <line x1="15" y1="55" x2="105" y2="55" stroke="#3B1178" stroke-width="1.5" opacity="0.3"/>
+      <line x1="15" y1="70" x2="105" y2="70" stroke="#3B1178" stroke-width="1.5" opacity="0.3"/>
+      <path d="M56,42 C56,37 60,35 60,39 C60,35 64,37 64,42 C64,47 60,50 60,50 C60,50 56,47 56,42Z" fill="#F6F2FA" opacity="0.5"/>
+    </svg>
+
+    <div class="hero__content container reveal">
+      <p class="hero__eyebrow">Syria's Most Loved Chocolate</p>
+      <h1 class="hero__title">A Recipe to Rebuild</h1>
+      <p class="hero__subtitle">
+        Over 13 million Syrians displaced by war carry the memory of Katakit.
+        Now, we share our recipe &mdash; so every Syrian can make it, sell it,
+        and rebuild, one chocolate at a time.
+      </p>
+      <a href="#quiz" class="btn-primary">Start Your Journey</a>
+    </div>
+  </section>
+
+  <!-- Wave: Hero → About -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,60 C240,120 480,0 720,60 C960,120 1200,0 1440,60 L1440,120 L0,120 Z" fill="#F6F2FA"/>
+    </svg>
+  </div>
+
+  <!-- ====== ABOUT ====== -->
+  <section class="about" id="about">
+    <div class="blob blob--animated" style="width:350px;height:350px;background:var(--color-gold-brand);border-radius:50% 50% 40% 60%/60% 45% 55% 40%;top:5%;right:-8%;" aria-hidden="true"></div>
+    <div class="container about__grid">
+      <div class="about__text reveal-left">
+        <h2>Our Story</h2>
+        <p>Katakit was more than chocolate. It was the taste of childhood,
+           the reward after school, the sweetness shared between neighbors.</p>
+        <p>When war silenced Syria, Katakit disappeared with it. But the
+           memory never faded. Over 13 million displaced Syrians carried it
+           with them &mdash; a taste of home they could no longer reach.</p>
+        <p>Now, <strong>Recipe to Rebuild</strong> brings Katakit back. Not
+           from a factory, but from your kitchen. We share our original recipe,
+           adapted for home kitchens anywhere in the world, so every Syrian can
+           make Katakit, sell it locally, and turn memory into income.</p>
+        <p>Because bringing Katakit back means nothing if we don&rsquo;t bring
+           all Syrians with us.</p>
+      </div>
+      <div class="about__visual reveal-right">
+        <div class="about__image-frame">
+          <div class="about__art">
+            <!-- SVG: Stylized chocolate & home illustration -->
+            <svg viewBox="0 0 200 200" fill="none" width="160" height="160">
+              <!-- House shape -->
+              <path d="M100,30 L160,80 L160,160 L40,160 L40,80 Z" fill="#5C2D91" opacity="0.3"/>
+              <path d="M100,30 L160,80 L40,80 Z" fill="#7B52AB" opacity="0.4"/>
+              <!-- Door -->
+              <rect x="82" y="110" width="36" height="50" rx="18" fill="#F5A623" opacity="0.5"/>
+              <!-- Window -->
+              <rect x="55" y="95" width="20" height="20" rx="4" fill="#F6F2FA" opacity="0.4"/>
+              <rect x="125" y="95" width="20" height="20" rx="4" fill="#F6F2FA" opacity="0.4"/>
+              <!-- Heart -->
+              <path d="M93,70 C93,62 100,58 100,66 C100,58 107,62 107,70 C107,78 100,84 100,84 C100,84 93,78 93,70Z" fill="#F5A623" opacity="0.7"/>
+              <!-- Olive branches -->
+              <path d="M25,140 Q50,120 75,140" stroke="#7B52AB" stroke-width="2" fill="none" opacity="0.4"/>
+              <ellipse cx="40" cy="128" rx="8" ry="5" fill="#7B52AB" opacity="0.3" transform="rotate(-20 40 128)"/>
+              <ellipse cx="58" cy="125" rx="8" ry="5" fill="#7B52AB" opacity="0.3" transform="rotate(15 58 125)"/>
+              <path d="M175,140 Q150,120 125,140" stroke="#7B52AB" stroke-width="2" fill="none" opacity="0.4"/>
+              <ellipse cx="160" cy="128" rx="8" ry="5" fill="#7B52AB" opacity="0.3" transform="rotate(20 160 128)"/>
+              <ellipse cx="142" cy="125" rx="8" ry="5" fill="#7B52AB" opacity="0.3" transform="rotate(-15 142 125)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wave: About → Quiz -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,40 C360,110 720,10 1080,70 C1260,100 1380,50 1440,40 L1440,120 L0,120 Z" fill="#EDE5F5"/>
+    </svg>
+  </div>
+
+  <!-- ====== QUIZ GATE ====== -->
+  <section class="quiz-section" id="quiz">
+    <div class="container">
+      <div class="quiz__header reveal">
+        <h2>Unlock The Taste of Return</h2>
+        <p>Answer a few questions about Syrian culture, food, and memories &mdash; the things only a Syrian would know.</p>
+      </div>
+
+      <div class="quiz__card reveal" id="quizCard">
+        <!-- Welcome Screen -->
+        <div class="quiz__welcome active" id="quizWelcome">
+          <h3 dir="rtl" lang="ar" style="font-size:1.8rem;margin-bottom:0.25rem;">&#x1F36B; طعم الرجعة &#x1F36B;</h3>
+          <h4 style="font-size:1.3rem;color:var(--color-purple-light);margin-bottom:1.5rem;">The Taste of Return</h4>
+          <p style="margin-bottom:1rem;">Welcome home.</p>
+          <p style="margin-bottom:1rem;">To unlock the recipe that rebuilds joy, we need to make sure you&rsquo;re part of the family.</p>
+          <p style="margin-bottom:1rem;">Answer a few questions about Syrian culture, food, and memories &mdash; the things only a Syrian would know.</p>
+          <p style="margin-bottom:2rem;font-style:italic;opacity:0.85;">This isn&rsquo;t a test. It&rsquo;s a homecoming.</p>
+          <button class="btn-primary" id="quizStartBtn">Start</button>
+        </div>
+
+        <!-- Question 1: Food -->
+        <div class="quiz__screen" data-question="1">
+          <span class="quiz__step">1 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">ما هو الطبق السوري الذي يُقدّم تقليدياً يوم الجمعة في معظم البيوت السورية؟</p>
+          <p class="quiz__question-en">What is the traditional Syrian dish served on Fridays in most Syrian homes?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">المحاشي &mdash; Mahashi (stuffed vegetables)</button>
+            <button class="quiz__option" data-answer="b">الكبة &mdash; Kibbeh</button>
+            <button class="quiz__option" data-answer="c">المقلوبة &mdash; Maqluba</button>
+            <button class="quiz__option" data-answer="d">الفتوش &mdash; Fattoush</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F96C; يوم الجمعة = محاشي. كل سوري يعرف ريحة ورق العنب والكوسا المحشي يوم الجمعة الصبح. ذكرى حلوة، صح؟</p>
+            <p class="quiz__feedback-en">Correct! &#x1F96C; Friday = Mahashi. Every Syrian knows the smell of stuffed grape leaves and zucchini on Friday morning. Sweet memory, right?</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 2: Pop Culture -->
+        <div class="quiz__screen" data-question="2">
+          <span class="quiz__step">2 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">أي مسلسل سوري أصبح أيقونة في التسعينات وكان يُعرض في رمضان؟</p>
+          <p class="quiz__question-en">Which Syrian TV series became iconic in the 1990s and was shown during Ramadan?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">باب الحارة &mdash; Bab al-Hara</button>
+            <button class="quiz__option" data-answer="b">صح النوم &mdash; Sah al-Nawm</button>
+            <button class="quiz__option" data-answer="c">مرايا &mdash; Maraya</button>
+            <button class="quiz__option" data-answer="d">الخربة &mdash; Al-Kharaba</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F4FA; &laquo;مرايا&raquo; مع ياسر العظمة — كانت أيام! كنا نستنى رمضان عشان نشوفها. والله أيام.</p>
+            <p class="quiz__feedback-en">Correct! &#x1F4FA; &lsquo;Maraya&rsquo; with Yasser al-Azmeh &mdash; those were the days! We&rsquo;d wait for Ramadan just to watch it. What times those were.</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 3: Dialect -->
+        <div class="quiz__screen" data-question="3">
+          <span class="quiz__step">3 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">شو يعني &laquo;يلا نقلّب&raquo; باللهجة السورية؟</p>
+          <p class="quiz__question-en">What does &ldquo;yalla n&rsquo;alleb&rdquo; mean in Syrian dialect?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">يلا نروح &mdash; Let&rsquo;s go</button>
+            <button class="quiz__option" data-answer="b">يلا ندوّر/نفتش &mdash; Let&rsquo;s search/look around</button>
+            <button class="quiz__option" data-answer="c">يلا نقلب الصفحة &mdash; Let&rsquo;s turn the page</button>
+            <button class="quiz__option" data-answer="d">يلا نطبخ &mdash; Let&rsquo;s cook</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F50D; &laquo;يلا نقلّب&raquo; = يلا ندوّر. كنا نقولها لما نفقد شي ونفتش عليه. ذكرتني بأيام الطفولة!</p>
+            <p class="quiz__feedback-en">Correct! &#x1F50D; &lsquo;Yalla n&rsquo;alleb&rsquo; = let&rsquo;s search around. We&rsquo;d say it when we lost something and were looking for it. Takes me back to childhood!</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 4: Geography -->
+        <div class="quiz__screen" data-question="4">
+          <span class="quiz__step">4 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">أي مدينة سورية مشهورة بـ &laquo;القلعة&raquo; و&laquo;السوق القديم&raquo;؟</p>
+          <p class="quiz__question-en">Which Syrian city is famous for &ldquo;The Citadel&rdquo; and &ldquo;The Old Souk&rdquo;?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">دمشق &mdash; Damascus</button>
+            <button class="quiz__option" data-answer="b">حلب &mdash; Aleppo</button>
+            <button class="quiz__option" data-answer="c">تدمر &mdash; Palmyra</button>
+            <button class="quiz__option" data-answer="d">حماة &mdash; Hama</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F3F0; حلب — قلعتها من أجمل القلاع بالعالم، وسوقها القديم كان قلب المدينة النابض. حلب الشهباء.</p>
+            <p class="quiz__feedback-en">Correct! &#x1F3F0; Aleppo &mdash; its citadel is one of the most beautiful in the world, and its old souk was the beating heart of the city. Aleppo the Magnificent.</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 5: Childhood -->
+        <div class="quiz__screen" data-question="5">
+          <span class="quiz__step">5 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">أي حلوى كانت الأطفال السوريين يحبوها بالتسعينات؟</p>
+          <p class="quiz__question-en">Which candy did Syrian children love in the 1990s?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">غندور &mdash; Gandour</button>
+            <button class="quiz__option" data-answer="b">كتاكيت &mdash; Katakit &#x2728;</button>
+            <button class="quiz__option" data-answer="c">جوبيتر &mdash; Jupiter</button>
+            <button class="quiz__option" data-answer="d">كل ما ذُكر &mdash; All of the above</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F36B; غندور، كتاكيت، جوبيتر — كلهم كانوا طعم الطفولة! بس كتاكيت... كان له طعم خاص. وهلق رجع &#x1F49B;</p>
+            <p class="quiz__feedback-en">Correct! &#x1F36B; Gandour, Katakit, Jupiter &mdash; they were all the taste of childhood! But Katakit&hellip; it had a special taste. And now it&rsquo;s back &#x1F49B;</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 6: Music -->
+        <div class="quiz__screen" data-question="6">
+          <span class="quiz__step">6 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">من هو &laquo;صوت سوريا الذهبي&raquo;؟</p>
+          <p class="quiz__question-en">Who is known as &ldquo;The Golden Voice of Syria&rdquo;?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">صباح فخري &mdash; Sabah Fakhri</button>
+            <button class="quiz__option" data-answer="b">فهد بلان &mdash; Fahd Ballan</button>
+            <button class="quiz__option" data-answer="c">ميادة الحناوي &mdash; Mayada al-Hennawy</button>
+            <button class="quiz__option" data-answer="d">نور مهنا &mdash; Nour Mahna</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x1F3A4; صباح فخري — الصوت الذهبي. صوته كان يملا البيت فرح. &laquo;يا مال الشام&raquo; بتخلي أي سوري يدمّع من الحنين.</p>
+            <p class="quiz__feedback-en">Correct! &#x1F3A4; Sabah Fakhri &mdash; The Golden Voice. His voice would fill the house with joy. &lsquo;Ya Mal al-Sham&rsquo; makes any Syrian tear up with longing.</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Question 7: Hospitality -->
+        <div class="quiz__screen" data-question="7">
+          <span class="quiz__step">7 / 7</span>
+          <p class="quiz__question-ar" dir="rtl" lang="ar">شو أول شي بيقدموه السوريين للضيف لما يدخل البيت؟</p>
+          <p class="quiz__question-en">What&rsquo;s the first thing Syrians offer a guest when they enter the house?</p>
+          <div class="quiz__options">
+            <button class="quiz__option" data-answer="a">قهوة &mdash; Coffee</button>
+            <button class="quiz__option" data-answer="b">شاي &mdash; Tea</button>
+            <button class="quiz__option" data-answer="c">عصير &mdash; Juice</button>
+            <button class="quiz__option" data-answer="d">شاي أو قهوة &mdash; Tea or coffee</button>
+          </div>
+          <div class="quiz__feedback" aria-live="polite">
+            <p class="quiz__feedback-ar" dir="rtl" lang="ar">صحيح! &#x2615; &laquo;شاي ولا قهوة؟&raquo; — أول جملة بتسمعها بأي بيت سوري. الضيافة السورية ما في مثلها. البيت بيتك &#x1F49B;</p>
+            <p class="quiz__feedback-en">Correct! &#x2615; &lsquo;Tea or coffee?&rsquo; &mdash; the first sentence you hear in any Syrian home. Syrian hospitality is unmatched. Make yourself at home &#x1F49B;</p>
+          </div>
+          <button class="quiz__next-btn">Continue &rarr;</button>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="quiz__progress">
+          <div class="quiz__progress-bar" id="quizProgress"></div>
+        </div>
+      </div>
+
+      <!-- Result: Pass (5/7 or more) -->
+      <div class="quiz__result hidden" id="quizPass">
+        <div class="quiz__result-inner">
+          <svg class="checkmark" viewBox="0 0 80 80">
+            <circle class="checkmark__circle" cx="40" cy="40" r="36" fill="none" stroke="#F5A623" stroke-width="3"/>
+            <path class="checkmark__path" d="M24,42 L35,53 L56,28" fill="none" stroke="#F5A623" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h3 dir="rtl" lang="ar" style="margin-bottom:0.25rem;">&#x1F389; أهلاً وسهلاً &#x1F389;</h3>
+          <h4 style="color:var(--color-gold-brand);margin-bottom:1rem;">Welcome Home</h4>
+          <p class="quiz__score" id="quizPassScore"></p>
+          <p style="margin-bottom:1rem;">You&rsquo;re Syrian. And this recipe is yours.</p>
+          <p style="margin-bottom:1rem;">The Katakit recipe you grew up with &mdash; the one that disappeared during the war &mdash; is back. And now, it&rsquo;s yours to make, sell, and share. Wherever you are in the world.</p>
+          <ul style="text-align:left;margin:1.5rem auto;max-width:320px;line-height:2;">
+            <li>The original Katakit recipe</li>
+            <li>Step-by-step video tutorials</li>
+            <li>Customizable packaging</li>
+            <li>Business starter guide</li>
+            <li>Your unique maker QR code</li>
+          </ul>
+          <p dir="rtl" lang="ar" style="font-style:italic;margin-bottom:0.5rem;">يلا، ابدأ. طعم الرجعة بإيديك.</p>
+          <p style="font-style:italic;margin-bottom:1.5rem;">Let&rsquo;s go. The Taste of Return is in your hands.</p>
+          <a href="#downloads" class="btn-primary" id="quizUnlockBtn">Download Recipe Kit &darr;</a>
+        </div>
+      </div>
+
+      <!-- Result: Fail (less than 5/7) -->
+      <div class="quiz__result hidden" id="quizFail">
+        <div class="quiz__result-inner">
+          <h3 style="margin-bottom:1rem;">We&rsquo;re sorry&hellip;</h3>
+          <p class="quiz__score" id="quizFailScore"></p>
+          <p style="margin-bottom:1rem;">This recipe is reserved for displaced Syrians who need it to rebuild their lives.</p>
+          <p style="margin-bottom:1rem;">But if you believe you should have access, please contact us and tell us your story. We read every message.</p>
+          <p style="margin-bottom:1.5rem;">Or, if you&rsquo;d like to support Syrian makers, you can find their chocolate near you.</p>
+          <button class="btn-primary" id="quizRetryBtn" style="margin-right:0.5rem;">Try Again</button>
+          <a href="#community" class="btn-primary" style="background:var(--color-purple-medium);">Find a Maker</a>
+          <p style="margin-top:1.5rem;opacity:0.8;font-size:0.9rem;">Thank you for understanding.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wave: Quiz → Downloads -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,80 C240,20 480,100 720,50 C960,0 1200,90 1440,40 L1440,120 L0,120 Z" fill="#2D0A5E"/>
+    </svg>
+  </div>
+
+  <!-- ====== DOWNLOADS ====== -->
+  <section class="downloads" id="downloads">
+    <!-- Locked state -->
+    <div class="downloads__locked" id="downloadsLocked">
+      <div class="container">
+        <svg class="lock-icon" viewBox="0 0 60 60" fill="none" width="60" height="60" style="margin:0 auto 1.5rem;display:block;opacity:0.5;">
+          <rect x="12" y="26" width="36" height="28" rx="4" stroke="#F5A623" stroke-width="2.5" fill="none"/>
+          <path d="M20,26 L20,18 C20,12 24,8 30,8 C36,8 40,12 40,18 L40,26" stroke="#F5A623" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="30" cy="40" r="3" fill="#F5A623"/>
+          <line x1="30" y1="43" x2="30" y2="48" stroke="#F5A623" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <h2>Recipe Locked</h2>
+        <p style="opacity:0.8;margin-bottom:2rem;">Complete the cultural quiz above to unlock the Katakit recipe and packaging art.</p>
+        <a href="#quiz" class="btn-primary">Take the Quiz</a>
+      </div>
+    </div>
+
+    <!-- Unlocked state -->
+    <div class="downloads__unlocked hidden" id="downloadsUnlocked">
+      <div class="container">
+        <h2 class="reveal">Your Katakit Kit</h2>
+        <p class="reveal" style="text-align:center;opacity:0.85;margin-bottom:2rem;">Everything you need to make and sell Katakit chocolate.</p>
+
+        <div class="downloads__grid stagger-children">
+          <!-- Recipe Card -->
+          <div class="download-card reveal">
+            <div class="download-card__icon">
+              <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+                <rect x="14" y="6" width="36" height="52" rx="4" stroke="#F5A623" stroke-width="2" fill="none"/>
+                <line x1="22" y1="18" x2="42" y2="18" stroke="#F5A623" stroke-width="1.5" opacity="0.6"/>
+                <line x1="22" y1="26" x2="42" y2="26" stroke="#F5A623" stroke-width="1.5" opacity="0.6"/>
+                <line x1="22" y1="34" x2="36" y2="34" stroke="#F5A623" stroke-width="1.5" opacity="0.6"/>
+                <path d="M28,44 C28,40 32,38 32,42 C32,38 36,40 36,44 C36,48 32,51 32,51 C32,51 28,48 28,44Z" fill="#F5A623" opacity="0.5"/>
+              </svg>
+            </div>
+            <h3>The Recipe</h3>
+            <p>The original Katakit recipe, adapted for home kitchens.
+               Step-by-step instructions with tips for perfection.</p>
+            <button class="btn-download" data-download="recipe">Download Recipe PDF</button>
+          </div>
+
+          <!-- Packaging B&W -->
+          <div class="download-card reveal">
+            <div class="download-card__icon">
+              <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+                <rect x="10" y="14" width="44" height="36" rx="4" stroke="#F5A623" stroke-width="2" fill="none"/>
+                <circle cx="32" cy="32" r="10" stroke="#F5A623" stroke-width="1.5" fill="none"/>
+                <line x1="10" y1="22" x2="54" y2="22" stroke="#F5A623" stroke-width="1.5" opacity="0.4"/>
+                <rect x="14" y="16" width="6" height="4" rx="1" fill="#F5A623" opacity="0.5"/>
+              </svg>
+            </div>
+            <h3>Packaging (B&W)</h3>
+            <p>Ready-to-print packaging template. Perfect for home printers.
+               Customize with your name and location.</p>
+            <button class="btn-download" data-download="packaging-bw">Download B&W Packaging</button>
+          </div>
+
+          <!-- Packaging Color -->
+          <div class="download-card reveal">
+            <div class="download-card__icon">
+              <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+                <rect x="10" y="14" width="44" height="36" rx="4" stroke="#F5A623" stroke-width="2" fill="none"/>
+                <circle cx="26" cy="34" r="8" fill="#FBC96B" opacity="0.4"/>
+                <circle cx="38" cy="30" r="8" fill="#F5A623" opacity="0.4"/>
+                <circle cx="32" cy="38" r="8" fill="#7B52AB" opacity="0.3"/>
+                <path d="M16,16 L22,14 L18,20 Z" fill="#F5A623" opacity="0.5"/>
+              </svg>
+            </div>
+            <h3>Packaging (Color)</h3>
+            <p>Hand-painted by Syrian artists. A full-color edition
+               celebrating our heritage and artistry.</p>
+            <button class="btn-download" data-download="packaging-color">Download Color Packaging</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wave: Downloads → Artists Banner -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,60 C360,0 720,100 1080,40 C1260,10 1380,50 1440,60 L1440,120 L0,120 Z" fill="#F6F2FA"/>
+    </svg>
+  </div>
+
+  <!-- ====== ARTISTS BANNER ====== -->
+  <section class="artists-banner">
+    <div class="container reveal">
+      <h2>Hand-Painted Chocolate Artwork<br>from Syrian Artists</h2>
+      <p>We partnered with talented Syrian artists to create beautiful, hand-painted
+         packaging and posters &mdash; turning every bar of Katakit into a canvas of
+         cultural pride.</p>
+    </div>
+  </section>
+
+  <!-- Wave: Artists Banner → Community -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,40 C240,100 480,20 720,80 C960,120 1200,30 1440,60 L1440,120 L0,120 Z" fill="#FFF4DE"/>
+    </svg>
+  </div>
+
+  <!-- ====== COMMUNITY ====== -->
+  <section class="community" id="community">
+    <div class="container">
+      <h2 class="reveal">More Than Chocolate. A Family.</h2>
+      <p class="reveal">Every Syrian who makes Katakit becomes part of something bigger &mdash;
+         a community rebuilding together, one chocolate at a time.</p>
+
+      <div class="community__features stagger-children">
+        <div class="feature-card reveal">
+          <div class="feature-card__icon">
+            <!-- Hands with chocolate -->
+            <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+              <path d="M16,40 C16,40 20,30 24,28 C28,26 30,28 32,28 C34,28 36,26 40,28 C44,30 48,40 48,40" stroke="#5C2D91" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <rect x="24" y="34" width="16" height="10" rx="3" fill="#F5A623"/>
+              <line x1="30" y1="34" x2="30" y2="44" stroke="#5C2D91" stroke-width="1" opacity="0.3"/>
+              <line x1="36" y1="34" x2="36" y2="44" stroke="#5C2D91" stroke-width="1" opacity="0.3"/>
+              <path d="M20,42 C18,46 16,50 20,52 C24,54 28,50 32,50 C36,50 40,54 44,52 C48,50 46,46 44,42" stroke="#5C2D91" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Make It</h3>
+          <p>Follow the recipe. Master the craft. Make Katakit in your own kitchen, wherever you are.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-card__icon">
+            <!-- Storefront -->
+            <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+              <rect x="12" y="24" width="40" height="30" rx="2" stroke="#5C2D91" stroke-width="2" fill="none"/>
+              <path d="M8,24 L32,10 L56,24" stroke="#5C2D91" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="26" y="38" width="12" height="16" rx="1" stroke="#F5A623" stroke-width="1.5" fill="none"/>
+              <rect x="16" y="30" width="8" height="8" rx="1" fill="#F5A623" opacity="0.3"/>
+              <rect x="40" y="30" width="8" height="8" rx="1" fill="#F5A623" opacity="0.3"/>
+            </svg>
+          </div>
+          <h3>Sell It</h3>
+          <p>Use our selling tips and branded packaging to bring Katakit to your local community and markets.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-card__icon">
+            <!-- People/network -->
+            <svg viewBox="0 0 64 64" fill="none" width="64" height="64">
+              <circle cx="32" cy="20" r="8" stroke="#5C2D91" stroke-width="2" fill="none"/>
+              <circle cx="16" cy="38" r="6" stroke="#5C2D91" stroke-width="1.5" fill="none"/>
+              <circle cx="48" cy="38" r="6" stroke="#5C2D91" stroke-width="1.5" fill="none"/>
+              <line x1="26" y1="26" x2="20" y2="33" stroke="#F5A623" stroke-width="1.5" opacity="0.6"/>
+              <line x1="38" y1="26" x2="44" y2="33" stroke="#F5A623" stroke-width="1.5" opacity="0.6"/>
+              <line x1="22" y1="40" x2="42" y2="40" stroke="#F5A623" stroke-width="1.5" opacity="0.4"/>
+              <path d="M28,50 C28,46 32,44 32,48 C32,44 36,46 36,50 C36,54 32,56 32,56 C32,56 28,54 28,50Z" fill="#F5A623" opacity="0.5"/>
+            </svg>
+          </div>
+          <h3>Rebuild</h3>
+          <p>Turn a beloved memory into a livelihood. Every bar sold is a step toward rebuilding a life.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wave: Community → Footer -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,50 C360,100 720,20 1080,70 C1260,90 1380,40 1440,50 L1440,120 L0,120 Z" fill="#2D0A5E"/>
+    </svg>
+  </div>
+
+  <!-- ====== FOOTER ====== -->
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div class="footer__brand">
+        <h3 class="footer__logo">Katakit</h3>
+        <p>Syria&rsquo;s most loved chocolate, now a recipe to rebuild lives.
+           Because bringing Katakit back means nothing if we don&rsquo;t bring
+           all Syrians with us.</p>
+      </div>
+      <div class="footer__links">
+        <h4>Navigate</h4>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#quiz">Recipe</a></li>
+          <li><a href="#community">Community</a></li>
+        </ul>
+      </div>
+      <div class="footer__links">
+        <h4>Connect</h4>
+        <ul>
+          <li><a href="#">Instagram</a></li>
+          <li><a href="#">Facebook</a></li>
+          <li><a href="#">Contact Us</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer__bottom">
+      <p>&copy; 2026 Katakit. All rights reserved. Made with love for Syria.</p>
+    </div>
+  </footer>
+
+  <!-- ====== JAVASCRIPT ====== -->
+  <script>
+    // === Navigation scroll effect ===
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    // === Mobile hamburger ===
+    const hamburger = document.querySelector('.nav__hamburger');
+    hamburger.addEventListener('click', () => {
+      const isOpen = nav.classList.toggle('open');
+      hamburger.setAttribute('aria-expanded', isOpen);
+    });
+
+    // Close mobile menu on link click
+    document.querySelectorAll('.nav__mobile-menu a').forEach(link => {
+      link.addEventListener('click', () => {
+        nav.classList.remove('open');
+        hamburger.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // === Scroll Reveal ===
+    const revealElements = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, {
+      threshold: 0.15,
+      rootMargin: '0px 0px -50px 0px'
+    });
+    revealElements.forEach(el => revealObserver.observe(el));
+
+    // === Smooth scroll for anchor links ===
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector(anchor.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+
+    // === Quiz State Machine ===
+    const correctAnswers = {
+      1: 'a', // Mahashi
+      2: 'c', // Maraya
+      3: 'b', // yalla n'alleb = search
+      4: 'b', // Aleppo
+      5: 'd', // All of the above
+      6: 'a', // Sabah Fakhri
+      7: 'd'  // Tea or coffee
+    };
+
+    const quizState = {
+      currentQuestion: 0, // 0 = welcome screen
+      totalQuestions: 7,
+      passThreshold: 5,
+      correctCount: 0,
+      answered: new Set()
+    };
+
+    const quizCard = document.getElementById('quizCard');
+    const quizWelcome = document.getElementById('quizWelcome');
+    const quizProgress = document.getElementById('quizProgress');
+    const quizPass = document.getElementById('quizPass');
+    const quizFail = document.getElementById('quizFail');
+    const downloadsLocked = document.getElementById('downloadsLocked');
+    const downloadsUnlocked = document.getElementById('downloadsUnlocked');
+
+    // Start button
+    document.getElementById('quizStartBtn').addEventListener('click', () => {
+      quizWelcome.classList.remove('active');
+      const firstScreen = document.querySelector('.quiz__screen[data-question="1"]');
+      firstScreen.classList.add('active');
+      quizState.currentQuestion = 1;
+      quizProgress.style.width = '0%';
+    });
+
+    // Option buttons
+    document.querySelectorAll('.quiz__option').forEach(option => {
+      option.addEventListener('click', handleQuizAnswer);
+    });
+
+    // Next buttons
+    document.querySelectorAll('.quiz__next-btn').forEach(btn => {
+      btn.addEventListener('click', handleNext);
+    });
+
+    // Retry button
+    document.getElementById('quizRetryBtn').addEventListener('click', resetQuiz);
+
+    // Unlock/download button
+    document.getElementById('quizUnlockBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      downloadsLocked.style.display = 'none';
+      downloadsUnlocked.classList.remove('hidden');
+      downloadsUnlocked.querySelectorAll('.reveal').forEach(el => {
+        revealObserver.observe(el);
+      });
+      document.getElementById('downloads').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function handleQuizAnswer(e) {
+      const button = e.currentTarget;
+      const screen = button.closest('.quiz__screen');
+      const questionNum = parseInt(screen.dataset.question);
+
+      if (quizState.answered.has(questionNum)) return;
+      quizState.answered.add(questionNum);
+
+      const selectedAnswer = button.dataset.answer;
+      const isCorrect = selectedAnswer === correctAnswers[questionNum];
+      const feedback = screen.querySelector('.quiz__feedback');
+      const nextBtn = screen.querySelector('.quiz__next-btn');
+
+      // Disable all options and highlight
+      screen.querySelectorAll('.quiz__option').forEach(opt => {
+        opt.classList.add('disabled');
+        if (opt.dataset.answer === correctAnswers[questionNum]) {
+          opt.classList.add('correct');
+        }
+      });
+
+      if (isCorrect) {
+        button.classList.add('correct');
+        quizState.correctCount++;
+        feedback.classList.add('correct');
+      } else {
+        button.classList.add('incorrect');
+        feedback.classList.add('incorrect');
+        // Change feedback text for wrong answers
+        feedback.querySelector('.quiz__feedback-ar').textContent = 'ليس تماماً... بس ما في مشكلة!';
+        feedback.querySelector('.quiz__feedback-en').textContent = 'Not quite... but no worries!';
+      }
+
+      feedback.classList.add('visible');
+      nextBtn.classList.add('visible');
+
+      // Update progress
+      quizProgress.style.width =
+        (questionNum / quizState.totalQuestions * 100) + '%';
+    }
+
+    function handleNext() {
+      const currentScreen = document.querySelector('.quiz__screen.active');
+      const currentNum = parseInt(currentScreen.dataset.question);
+
+      currentScreen.classList.remove('active');
+
+      if (currentNum < quizState.totalQuestions) {
+        // Go to next question
+        const nextScreen = document.querySelector('.quiz__screen[data-question="' + (currentNum + 1) + '"]');
+        nextScreen.classList.add('active');
+        quizState.currentQuestion = currentNum + 1;
+      } else {
+        // Quiz complete — show results
+        quizCard.style.display = 'none';
+        if (quizState.correctCount >= quizState.passThreshold) {
+          showPassResult();
+        } else {
+          showFailResult();
+        }
+      }
+    }
+
+    function showPassResult() {
+      document.getElementById('quizPassScore').textContent =
+        'You answered ' + quizState.correctCount + ' out of 7 questions correctly.';
+      quizPass.classList.remove('hidden');
+      quizPass.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function showFailResult() {
+      document.getElementById('quizFailScore').textContent =
+        'You answered ' + quizState.correctCount + ' out of 7 questions correctly.';
+      quizFail.classList.remove('hidden');
+      quizFail.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetQuiz() {
+      quizState.currentQuestion = 0;
+      quizState.correctCount = 0;
+      quizState.answered.clear();
+      quizProgress.style.width = '0%';
+
+      // Hide results, show card
+      quizPass.classList.add('hidden');
+      quizFail.classList.add('hidden');
+      quizCard.style.display = '';
+
+      // Reset all screens
+      document.querySelectorAll('.quiz__screen').forEach(screen => {
+        screen.classList.remove('active');
+        const feedback = screen.querySelector('.quiz__feedback');
+        feedback.classList.remove('visible', 'correct', 'incorrect');
+        screen.querySelector('.quiz__next-btn').classList.remove('visible');
+        screen.querySelectorAll('.quiz__option').forEach(opt => {
+          opt.classList.remove('correct', 'incorrect', 'disabled');
+        });
+      });
+
+      // Reset feedback text to originals
+      resetFeedbackText();
+
+      // Show welcome
+      quizWelcome.classList.add('active');
+      document.getElementById('quiz').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetFeedbackText() {
+      const originals = {
+        1: { ar: 'صحيح! 🥬 يوم الجمعة = محاشي. كل سوري يعرف ريحة ورق العنب والكوسا المحشي يوم الجمعة الصبح. ذكرى حلوة، صح؟',
+             en: 'Correct! 🥬 Friday = Mahashi. Every Syrian knows the smell of stuffed grape leaves and zucchini on Friday morning. Sweet memory, right?' },
+        2: { ar: 'صحيح! 📺 «مرايا» مع ياسر العظمة — كانت أيام! كنا نستنى رمضان عشان نشوفها. والله أيام.',
+             en: "Correct! 📺 'Maraya' with Yasser al-Azmeh — those were the days! We'd wait for Ramadan just to watch it. What times those were." },
+        3: { ar: 'صحيح! 🔍 «يلا نقلّب» = يلا ندوّر. كنا نقولها لما نفقد شي ونفتش عليه. ذكرتني بأيام الطفولة!',
+             en: "Correct! 🔍 'Yalla n'alleb' = let's search around. We'd say it when we lost something and were looking for it. Takes me back to childhood!" },
+        4: { ar: 'صحيح! 🏰 حلب — قلعتها من أجمل القلاع بالعالم، وسوقها القديم كان قلب المدينة النابض. حلب الشهباء.',
+             en: 'Correct! 🏰 Aleppo — its citadel is one of the most beautiful in the world, and its old souk was the beating heart of the city. Aleppo the Magnificent.' },
+        5: { ar: 'صحيح! 🍫 غندور، كتاكيت، جوبيتر — كلهم كانوا طعم الطفولة! بس كتاكيت... كان له طعم خاص. وهلق رجع 💛',
+             en: "Correct! 🍫 Gandour, Katakit, Jupiter — they were all the taste of childhood! But Katakit… it had a special taste. And now it's back 💛" },
+        6: { ar: 'صحيح! 🎤 صباح فخري — الصوت الذهبي. صوته كان يملا البيت فرح. «يا مال الشام» بتخلي أي سوري يدمّع من الحنين.',
+             en: "Correct! 🎤 Sabah Fakhri — The Golden Voice. His voice would fill the house with joy. 'Ya Mal al-Sham' makes any Syrian tear up with longing." },
+        7: { ar: 'صحيح! ☕ «شاي ولا قهوة؟» — أول جملة بتسمعها بأي بيت سوري. الضيافة السورية ما في مثلها. البيت بيتك 💛',
+             en: "Correct! ☕ 'Tea or coffee?' — the first sentence you hear in any Syrian home. Syrian hospitality is unmatched. Make yourself at home 💛" }
+      };
+      Object.entries(originals).forEach(([num, texts]) => {
+        const screen = document.querySelector('.quiz__screen[data-question="' + num + '"]');
+        if (screen) {
+          screen.querySelector('.quiz__feedback-ar').textContent = texts.ar;
+          screen.querySelector('.quiz__feedback-en').textContent = texts.en;
+        }
+      });
+    }
+
+    // === Download buttons (placeholder) ===
+    document.querySelectorAll('.btn-download').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.download;
+        alert('Download placeholder: ' + type + '.pdf\n\nReplace this with actual PDF links.');
+      });
+    });
+  </script>
+
+</body>
+</html>
